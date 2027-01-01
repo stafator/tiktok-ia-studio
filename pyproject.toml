@@ -2,4 +2,7 @@
 name = "tiktok-ia-studio"
 version = "0.1.0"
 requires-python = ">=3.12,<3.15"
-dependencies = ["mistralai-agents[bashkit,cloud]==1.2.1"]
+dependencies = [
+    "docker>=7.2.0",
+    "mistralai-agents[bashkit,cloud]==1.2.1",
+]

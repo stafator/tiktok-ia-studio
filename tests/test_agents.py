@@ -67,6 +67,12 @@ class AgentTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(main.scene_animator.tools)
         self.assertEqual(len(main.voice_creator.tools), 3)
 
+    def test_sandbox_selection(self):
+        with patch.dict(os.environ, {"TIKTOK_LOCAL_DOCKER": "0"}):
+            self.assertIsInstance(main._build_sandbox(), agents.MistralSandbox)
+        with patch.dict(os.environ, {"TIKTOK_LOCAL_DOCKER": "1"}):
+            self.assertIsInstance(main._build_sandbox(), agents.LocalDockerSandbox)
+
     async def test_speech_requires_exactly_one_voice_source(self):
         ctx = SimpleNamespace(sandbox=FakeSandbox())
         with self.assertRaises(agents.ToolError):

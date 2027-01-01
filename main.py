@@ -23,6 +23,43 @@ ln -sf "$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe
 /workspace/.bin/ffmpeg -version
 """
 
+LOCAL_DOCKER_SETUP_SCRIPT = """
+set -e
+python3 -m pip install --quiet imageio-ffmpeg
+mkdir -p /workspace/.bin
+ln -sf "$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" /workspace/.bin/ffmpeg
+/workspace/.bin/ffmpeg -version
+"""
+
+
+def _local_docker_enabled() -> bool:
+    return os.environ.get("TIKTOK_LOCAL_DOCKER") == "1"
+
+
+def _build_sandbox():
+    if _local_docker_enabled():
+        return agents.LocalDockerSandbox(
+            setup_script=LOCAL_DOCKER_SETUP_SCRIPT,
+            setup_script_timeout_seconds=600,
+            default_exec_timeout_seconds=600,
+            network=agents.Network.all(),
+        )
+    return agents.MistralSandbox(
+        setup_script=SANDBOX_SETUP_SCRIPT,
+        setup_script_timeout_seconds=600,
+        default_exec_timeout_seconds=600,
+        network=agents.Network.all(),
+    )
+
+
+LOCAL_DOCKER = _local_docker_enabled()
+SANDBOX = _build_sandbox()
+FILE_UPLOAD_INSTRUCTIONS = (
+    "Pour le test local, place les fichiers dans /workspace du sandbox Docker."
+    if LOCAL_DOCKER
+    else "Les fichiers téléversés dans la session sont copiés dans le sandbox avec materialize_resource."
+)
+
 
 def _api_key() -> str:
     key = os.environ.get("MISTRAL_API_KEY")
@@ -211,18 +248,13 @@ agent = agents.Agent(
         "Coordonne image-creator, scene-animator et voice-creator, attends tous leurs résultats et "
         "vérifie les fichiers avant le montage. Assemble avec FFmpeg les scènes, la voix au bon moment, "
         "la musique, les transitions et les sous-titres au format vertical 9:16. "
-        "Les fichiers téléversés dans la session sont copiés dans le sandbox avec materialize_resource. "
+        f"{FILE_UPLOAD_INSTRUCTIONS} "
         "Ne publie rien automatiquement. Demande une validation avant le montage final si un élément "
         "manque ou si les droits d'une voix ou d'une musique ne sont pas confirmés. "
         "Utilise mistral_upload_file pour enregistrer le MP4 final dans Mistral Files et rends son file_id."
     ),
     tools=[download_file, upload_file],
-    environment=agents.MistralSandbox(
-        setup_script=SANDBOX_SETUP_SCRIPT,
-        setup_script_timeout_seconds=600,
-        default_exec_timeout_seconds=600,
-        network=agents.Network.all(),
-    ),
-    file_uploads=True,
+    environment=SANDBOX,
+    file_uploads=not LOCAL_DOCKER,
     subagents=[image_creator, scene_animator, voice_creator],
 )
