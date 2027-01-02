@@ -29,8 +29,18 @@ Le projet peut être utilisé comme **Space Gradio privé** sur Hugging Face. Le
 
 L’application n’active pas de lien public `share=True`. Pour un usage public, configure l’authentification et les règles de modération appropriées.
 
+## Génération vidéo IA
+
+Pour une vidéo réellement animée, ajoute à `.env` :
+
+```bash
+POLLINATIONS_API_KEY=ta_cle_avec_solde
+```
+
+Les modèles vidéo Pollinations sont payants. Tu peux choisir le modèle et la résolution dans l’interface. Sans clé, l’application utilise le mode image + FFmpeg. L’interface n’impose pas de limite de caractères ; le fournisseur peut avoir ses propres limites.
+
 ## Services utilisés
 
-- Images : Pollinations.
+- Images et vidéo IA : Pollinations.
 - Voix : Edge TTS.
 - Montage : FFmpeg via `imageio-ffmpeg`.
